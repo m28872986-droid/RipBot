@@ -293,11 +293,11 @@ client.on("interactionCreate", async interaction => {
         if (!requester || !roomChannel) return interaction.reply({ content: "العضو أو الروم لم يعد متاحًا.", ephemeral: true });
         if (action === "accept") {
           await roomChannel.permissionOverwrites.edit(requesterId, { ViewChannel: true, Connect: true, SendMessages: true, ReadMessageHistory: true }).catch(() => {});
-          await interaction.update({ content: `💜 تم قبول طلب <@${requesterId}>.`, embeds: [], components: [] });
-          await requester.send(`💜 تم قبول طلبك لدخول روم <#${req.channelId}>.`).catch(() => {});
+          await interaction.update({ content: `🟩 تم قبول طلب <@${requesterId}>.`, embeds: [], components: [] });
+          await requester.send(`🟩 تم قبول طلبك لدخول روم <#${req.channelId}>.`).catch(() => {});
         } else {
-          await interaction.update({ content: `🛑 تم رفض طلب <@${requesterId}>.`, embeds: [], components: [] });
-          await requester.send("🛑 تم رفض طلب دخول الروم الخاص.").catch(() => {});
+          await interaction.update({ content: `🟥 تم رفض طلب <@${requesterId}>.`, embeds: [], components: [] });
+          await requester.send("🟥 تم رفض طلب دخول الروم الخاص.").catch(() => {});
         }
         delete db.requests[requesterId];
         saveDB();
