@@ -407,8 +407,8 @@ client.on("interactionCreate", async interaction => {
       db.requests[requestId] = { channelId, requesterId: requestId, createdAt: Date.now() };
       saveDB();
       const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`request:accept:${requestId}`).setLabel("قبول").setEmoji("💜").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId(`request:reject:${requestId}`).setLabel("رفض").setEmoji("🛑").setStyle(ButtonStyle.Danger)
+        new ButtonBuilder().setCustomId(`request:accept:${requestId}`).setLabel("قبول").setEmoji("🟩").setStyle(ButtonStyle.Success),
+        new ButtonBuilder().setCustomId(`request:reject:${requestId}`).setLabel("رفض").setEmoji("🟥").setStyle(ButtonStyle.Danger)
       );
       await ownerChat.send({ embeds: [embed("🚪 طلب دخول جديد", `العضو: <@${requestId}>\\nيرغب بالدخول إلى رومك الخاص.`)], components: [row] }).catch(() => {});
       return interaction.reply({ content: `✅ تم إرسال طلبك إلى <@${room.ownerId}>.`, ephemeral: true });
