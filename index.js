@@ -85,8 +85,22 @@ function readRooms() {
   try { return JSON.parse(fs.readFileSync(file, "utf8")); }
   catch { return { musicVoiceChannelId: "" }; }
 }
+
+
 function writeRooms(data) {
-  fs.writeFileSync(path.join(__dirname, "data", "rooms.json"), JSON.stringify(data, null, 2));
+  const dir = path.join(__dirname, "data");
+
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+
+  fs.writeFileSync(
+    path.join(dir, "rooms.json"),
+    JSON.stringify(data, null, 2),
+    "utf8"
+  );
+}
+
 }
 function isAdmin(message) {
   return config.adminIds.includes(message.author.id) ||
