@@ -84,7 +84,6 @@ function readRooms() {
   const file = path.join(__dirname, "data", "rooms.json");
   try { return JSON.parse(fs.readFileSync(file, "utf8")); }
   catch { return { musicVoiceChannelId: "" }; }
-}
 
 
 function writeRooms(data) {
