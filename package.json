@@ -1,15 +1,12 @@
 {
   "name": "server-wipe-bot",
   "version": "1.0.0",
-  "description": "Owner-only Discord server cleanup bot",
+  "description": "Discord Server Cleanup Bot",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
   },
-  "engines": {
-    "node": ">=20"
-  },
   "dependencies": {
-    "discord.js": "^14.19.3"
+    "discord.js": "^14.25.1"
   }
 }
