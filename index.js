@@ -10,7 +10,7 @@ const {
 
 const config = require("./config.json");
 
-const TOKEN = process.env.TOKEN;
+const TOKEN = process.env.DISCORD_TOKEN;
 
 if (!TOKEN) {
   throw new Error("TOKEN غير موجود في Startup Variables");
