@@ -10,15 +10,32 @@ const {
 
 const config = require("./config.json");
 
-// Token من الاستضافة
-const TOKEN = process.env.DISCORD_TOKEN?.trim();
+// قراءة التوكن من الاستضافة
+const raw = process.env.DISCORD_TOKEN;
+
+console.log("التوكن موجود:", Boolean(raw));
+console.log("الطول:", raw?.trim().length);
+console.log(
+  "فيه مسافات داخلية:",
+  /\s/.test(raw?.trim() || "")
+);
+console.log(
+  "يبدأ بـ Bot:",
+  /^Bot\s/i.test(raw?.trim() || "")
+);
+
+const TOKEN = raw?.trim();
 
 if (!TOKEN) {
-  throw new Error("DISCORD_TOKEN غير موجود في إعدادات الاستضافة");
+  throw new Error("DISCORD_TOKEN غير موجود في Startup Variables");
 }
 
-if (TOKEN.startsWith("Bot ")) {
-  throw new Error("احذف Bot من بداية التوكن في الاستضافة");
+if (/\s/.test(TOKEN)) {
+  throw new Error("التوكن يحتوي على مسافات أو أسطر داخلية. انسخه من جديد.");
+}
+
+if (/^Bot\s/i.test(TOKEN)) {
+  throw new Error("احذف Bot من بداية التوكن.");
 }
 
 if (!config.GUILD_ID) {
@@ -36,7 +53,7 @@ const client = new Client({
 });
 
 client.once("ready", () => {
-  console.log(`✅ تم تشغيل البوت: ${client.user.tag}`);
+  console.log(`تم تشغيل البوت: ${client.user.tag}`);
 });
 
 client.on("messageCreate", async (message) => {
@@ -74,8 +91,7 @@ client.on("messageCreate", async (message) => {
     const prompt = await message.reply({
       content:
         "⚠️ **تحذير: عملية حذف نهائية!**\n" +
-        "سيتم حذف القنوات والفئات والرتب التي يستطيع البوت إدارتها.\n" +
-        "لن يتم حذف @everyone أو الرتب المُدارة أو الرتب الأعلى من البوت.\n\n" +
+        "هذا إصدار تجريبي يعرض التأكيد فقط ولا ينفذ الحذف.\n\n" +
         "هل أنت متأكد؟",
       components: [row]
     });
@@ -105,8 +121,7 @@ client.on("messageCreate", async (message) => {
         collector.stop("confirmed");
 
         return interaction.update({
-          content:
-            "تم استلام التأكيد. لم يُنفذ حذف جماعي للرومات أو الرتب.",
+          content: "تم استلام التأكيد. لم يُنفذ أي حذف.",
           components: []
         });
       }
@@ -119,7 +134,9 @@ client.on("messageCreate", async (message) => {
             content: "انتهت مهلة التأكيد.",
             components: []
           });
-        } catch {}
+        } catch (error) {
+          console.error("تعذر تحديث رسالة التأكيد:", error.message);
+        }
       }
     });
 
@@ -128,15 +145,7 @@ client.on("messageCreate", async (message) => {
   }
 });
 
-// فحص التوكن
-const raw = process.env.DISCORD_TOKEN;
-
-console.log("التوكن موجود:", Boolean(raw));
-console.log("الطول:", raw?.trim().length);
-console.log("فيه مسافات داخلية:", /\s/.test(raw?.trim() || ""));
-console.log("يبدأ بـ Bot:", /^Bot\s/i.test(raw?.trim() || ""));
-
 // تسجيل الدخول
-client.login(TOKEN).catch(error => {
+client.login(TOKEN).catch((error) => {
   console.error("فشل تسجيل الدخول:", error.message);
 });
