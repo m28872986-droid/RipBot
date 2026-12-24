@@ -10,10 +10,15 @@ const {
 
 const config = require("./config.json");
 
-const TOKEN = process.env.DISCORD_TOKEN;
+// Token من الاستضافة
+const TOKEN = process.env.DISCORD_TOKEN?.trim();
 
 if (!TOKEN) {
-  throw new Error("TOKEN غير موجود في Startup Variables");
+  throw new Error("DISCORD_TOKEN غير موجود في إعدادات الاستضافة");
+}
+
+if (TOKEN.startsWith("Bot ")) {
+  throw new Error("احذف Bot من بداية التوكن في الاستضافة");
 }
 
 if (!config.GUILD_ID) {
@@ -42,12 +47,15 @@ client.on("messageCreate", async (message) => {
 
     // مالك السيرفر فقط
     if (message.author.id !== message.guild.ownerId) {
-      return message.reply("⛔ هذا الأمر مخصص لمالك السيرفر فقط.");
+      return message.reply("⛔ الأمر مخصص لمالك السيرفر فقط.");
     }
 
     const me = message.guild.members.me;
 
-    if (!me || !me.permissions.has(PermissionsBitField.Flags.Administrator)) {
+    if (
+      !me ||
+      !me.permissions.has(PermissionsBitField.Flags.Administrator)
+    ) {
       return message.reply("⛔ البوت يحتاج صلاحية Administrator.");
     }
 
@@ -93,14 +101,15 @@ client.on("messageCreate", async (message) => {
         });
       }
 
-      if (interaction.customId !== "wipe_confirm") return;
+      if (interaction.customId === "wipe_confirm") {
+        collector.stop("confirmed");
 
-      collector.stop("confirmed");
-
-      await interaction.update({
-        content: "تم استلام التأكيد. لن ينفذ البوت حذفًا شاملًا تلقائيًا.",
-        components: []
-      });
+        return interaction.update({
+          content:
+            "تم استلام التأكيد. لم يُنفذ حذف جماعي للرومات أو الرتب.",
+          components: []
+        });
+      }
     });
 
     collector.on("end", async (_, reason) => {
@@ -119,12 +128,6 @@ client.on("messageCreate", async (message) => {
   }
 });
 
-const TOKEN = process.env.DISCORD_TOKEN?.trim();
-
-if (!TOKEN) {
-  throw new Error("DISCORD_TOKEN غير موجود في الاستضافة");
-}
-
 client.login(TOKEN).catch(error => {
-  console.error("فشل تسجيل دخول البوت:", error.message);
+  console.error("فشل تسجيل الدخول:", error.message);
 });
