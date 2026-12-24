@@ -1,0 +1,5 @@
+{
+  "TOKEN": "PUT_BOT_TOKEN_HERE",
+  "PREFIX": "!",
+  "GUILD_ID": "PUT_SERVER_ID_HERE"
+}
