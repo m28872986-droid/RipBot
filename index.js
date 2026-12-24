@@ -119,4 +119,12 @@ client.on("messageCreate", async (message) => {
   }
 });
 
-client.login(TOKEN);
+const TOKEN = process.env.DISCORD_TOKEN?.trim();
+
+if (!TOKEN) {
+  throw new Error("DISCORD_TOKEN غير موجود في الاستضافة");
+}
+
+client.login(TOKEN).catch(error => {
+  console.error("فشل تسجيل دخول البوت:", error.message);
+});
