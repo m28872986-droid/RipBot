@@ -1,5 +1,6 @@
 {
-  "TOKEN": "MTU3NTI2ODE2Mzk4NDAzNTk0MA.GM75w1.Bd_Aa2dJ1eB7oZImg3uN4kcROhs33_93h-guQQ",
-  "PREFIX": "!",
-  "GUILD_ID": "1546851578638630922"
+  "prefix": "!",
+  "command": "حذف",
+  "confirmationTimeoutMs": 60000,
+  "actionDelayMs": 350
 }
