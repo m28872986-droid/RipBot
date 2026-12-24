@@ -127,7 +127,12 @@ client.on("messageCreate", async (message) => {
     console.error("حدث خطأ:", error);
   }
 });
+const raw = process.env.DISCORD_TOKEN;
 
-client.login(TOKEN).catch(error => {
-  console.error("فشل تسجيل الدخول:", error.message);
+console.log("التوكن موجود:", Boolean(raw));
+console.log("الطول:", raw?.trim().length);
+console.log("فيه مسافات داخلية:", /\s/.test(raw?.trim() || ""));
+console.log("يبدأ بـ Bot:", /^Bot\s/i.test(raw?.trim() || ""));{
+client.login(raw?.trim()).catch(error => {
+console.error("فشل تسجيل الدخول:", error.message);
 });
