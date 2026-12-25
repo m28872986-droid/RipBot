@@ -1,168 +1,220 @@
+
 const {
   Client,
   GatewayIntentBits,
-  Partials,
-  Events,
-  EmbedBuilder,
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
-  ChannelType,
   PermissionsBitField
 } = require("discord.js");
-
-const config = require("./config.json");
-
-const token = process.env.DISCORD_TOKEN;
-if (!token) {
-  console.error("Missing DISCORD_TOKEN environment variable.");
-  process.exit(1);
-}
 
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent
-  ],
-  partials: [Partials.Channel]
+  ]
 });
 
-const PREFIX = config.prefix || "!";
-const COLOR = Number(config.embedColor || 0xA78BFA);
-const pending = new Map();
+const PREFIX = "!";
+const COMMAND = "حذف";
+const CONFIRM_TEXT = "تأكيد التصفير";
 
-function isOwnerOrAdmin(message) {
-  const userIsConfigured = Array.isArray(config.adminIds) &&
-    config.adminIds.includes(message.author.id);
-  const userIsDiscordAdmin = message.member?.permissions.has(
-    PermissionsBitField.Flags.Administrator
-  );
-  return Boolean(userIsConfigured || userIsDiscordAdmin);
-}
+const delay = ms =>
+  new Promise(resolve => setTimeout(resolve, ms));
 
-function makeEmbed(title, description) {
-  return new EmbedBuilder()
-    .setColor(COLOR)
-    .setTitle(title)
-    .setDescription(description)
-    .setFooter({ text: config.footer || "Yovn Server Tools" })
-    .setTimestamp();
-}
+client.once("ready", () => {
+  console.log(`Yovn is online: ${client.user.tag}`);
+});
 
-function summarizeGuild(guild) {
-  const channels = guild.channels.cache;
-  const roles = guild.roles.cache.filter(role => role.id !== guild.id && !role.managed);
-  const emojis = guild.emojis.cache;
-  const stickers = guild.stickers.cache;
-
-  const text = channels.filter(c => c.type === ChannelType.GuildText).size;
-  const voice = channels.filter(c => c.type === ChannelType.GuildVoice).size;
-  const categories = channels.filter(c => c.type === ChannelType.GuildCategory).size;
-  const other = channels.size - text - voice - categories;
-
-  return [
-    `**القنوات النصية:** ${text}`,
-    `**القنوات الصوتية:** ${voice}`,
-    `**التصنيفات:** ${categories}`,
-    `**القنوات الأخرى:** ${other}`,
-    `**الرولات القابلة للإدارة:** ${roles.size}`,
-    `**الإيموجيات:** ${emojis.size}`,
-    `**الاستكرات:** ${stickers.size}`,
-    "",
-    "هذه معاينة فقط؛ لم يتم حذف أي شيء."
-  ].join("\n");
-}
-
-client.on(Events.MessageCreate, async message => {
+client.on("messageCreate", async message => {
   if (!message.guild || message.author.bot) return;
-  const content = message.content.trim();
-  if (!content.toLowerCase().startsWith(`${PREFIX}حذف`)) return;
 
-  if (!isOwnerOrAdmin(message)) return;
+  if (message.content.trim() !== `${PREFIX}${COMMAND}`) return;
 
-  const me = message.guild.members.me;
-  if (!me?.permissions.has(PermissionsBitField.Flags.ManageChannels) ||
-      !me.permissions.has(PermissionsBitField.Flags.ManageRoles) ||
-      !me.permissions.has(PermissionsBitField.Flags.ManageEmojisAndStickers)) {
-    return message.reply(
-      "ما عندي كل الصلاحيات المطلوبة. أحتاج Manage Channels وManage Roles وManage Emojis and Stickers."
-    );
+  const guild = message.guild;
+
+  // المالك فقط
+  if (guild.ownerId !== message.author.id) {
+    return message.reply("هذا الأمر مخصص لمالك السيرفر فقط.");
   }
 
-  const existing = pending.get(message.guild.id);
-  if (existing && existing.expiresAt > Date.now()) {
-    return message.reply("يوجد طلب تنظيف مفتوح بالفعل. أكمل الطلب الحالي أو انتظر انتهاءه.");
+  const botMember = guild.members.me;
+
+  if (!botMember) {
+    return message.reply("ما قدرت أتحقق من صلاحيات البوت.");
   }
 
-  const embed = makeEmbed(
-    "معاينة تنظيف السيرفر",
-    summarizeGuild(message.guild) +
-    "\n\n**التنفيذ غير شامل لكل إعدادات السيرفر.** لن أحذف مالك السيرفر أو حسابات الأعضاء أو إعدادات المجتمع أو سجل التدقيق."
+  const preview = await message.reply(
+    `⚠️ **تصفير سيرفر ${guild.name}**\n\n` +
+    `سيتم حذف:\n` +
+    `• جميع الرومات والتصنيفات.\n` +
+    `• جميع الرولات القابلة للحذف.\n` +
+    `• جميع الإيموجيات.\n` +
+    `• جميع الاستكرات.\n\n` +
+    `لن يتم حذف رتبة @everyone أو الرتب المُدارة للبوتات والتكاملات.\n\n` +
+    `إذا كنت متأكدًا، اكتب:\n` +
+    `\`${CONFIRM_TEXT}\`\n\n` +
+    `لديك 30 ثانية للتأكيد.`
   );
 
-  const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId(`reset_preview:${message.guild.id}:${message.author.id}`)
-      .setLabel("عرض مراحل التنظيف")
-      .setStyle(ButtonStyle.Primary),
-    new ButtonBuilder()
-      .setCustomId(`reset_cancel:${message.guild.id}:${message.author.id}`)
-      .setLabel("إلغاء")
-      .setStyle(ButtonStyle.Secondary)
-  );
+  const filter = msg =>
+    msg.author.id === message.author.id &&
+    msg.guild?.id === guild.id &&
+    msg.content.trim() === CONFIRM_TEXT;
 
-  pending.set(message.guild.id, {
-    userId: message.author.id,
-    expiresAt: Date.now() + 5 * 60 * 1000
+  let confirmed;
+
+  try {
+    const collected = await message.channel.awaitMessages({
+      filter,
+      max: 1,
+      time: 30000,
+      errors: ["time"]
+    });
+
+    confirmed = collected.first();
+  } catch {
+    return preview.edit("تم إلغاء العملية لانتهاء مهلة التأكيد.");
+  }
+
+  await confirmed.delete().catch(() => {});
+  await preview.edit("بدأت عملية التصفير. جارٍ تنفيذ الطلبات...");
+
+  const results = {
+    channels: 0,
+    roles: 0,
+    emojis: 0,
+    stickers: 0,
+    failed: []
+  };
+
+  // إشعار خاص قبل حذف الرومات
+  await message.author.send(
+    `بدأ تصفير السيرفر: **${guild.name}**`
+  ).catch(() => {});
+
+  // 1. حذف جميع الرومات والتصنيفات
+  if (botMember.permissions.has(
+    PermissionsBitField.Flags.ManageChannels
+  )) {
+    try {
+      const channels = await guild.channels.fetch();
+
+      const channelList = [...channels.values()]
+        .filter(channel => channel && !channel.isThread());
+
+      // الرومات أولاً ثم التصنيفات
+      channelList.sort((a, b) => {
+        const aCategory = a.type === 4 ? 1 : 0;
+        const bCategory = b.type === 4 ? 1 : 0;
+        return aCategory - bCategory;
+      });
+
+      for (const channel of channelList) {
+        try {
+          await channel.delete("Yovn server reset requested by owner");
+          results.channels++;
+          await delay(400);
+        } catch (error) {
+          results.failed.push(`Channel ${channel.name}: ${error.message}`);
+        }
+      }
+    } catch (error) {
+      results.failed.push(`Channels: ${error.message}`);
+    }
+  } else {
+    results.failed.push("البوت لا يملك Manage Channels");
+  }
+
+  // 2. حذف الرولات القابلة للحذف
+  if (botMember.permissions.has(
+    PermissionsBitField.Flags.ManageRoles
+  )) {
+    try {
+      const roles = await guild.roles.fetch();
+
+      const roleList = [...roles.values()]
+        .filter(role =>
+          role.id !== guild.id &&
+          !role.managed
+        )
+        .sort((a, b) => b.position - a.position);
+
+      for (const role of roleList) {
+        try {
+          await role.delete("Yovn server reset requested by owner");
+          results.roles++;
+          await delay(400);
+        } catch (error) {
+          results.failed.push(`Role ${role.name}: ${error.message}`);
+        }
+      }
+    } catch (error) {
+      results.failed.push(`Roles: ${error.message}`);
+    }
+  } else {
+    results.failed.push("البوت لا يملك Manage Roles");
+  }
+
+  // 3. حذف الإيموجيات
+  if (botMember.permissions.has(
+    PermissionsBitField.Flags.ManageGuildExpressions
+  )) {
+    try {
+      const emojis = await guild.emojis.fetch();
+
+      for (const emoji of emojis.values()) {
+        try {
+          await emoji.delete("Yovn server reset requested by owner");
+          results.emojis++;
+          await delay(400);
+        } catch (error) {
+          results.failed.push(`Emoji ${emoji.name}: ${error.message}`);
+        }
+      }
+    } catch (error) {
+      results.failed.push(`Emojis: ${error.message}`);
+    }
+
+    // 4. حذف الاستكرات
+    try {
+      const stickers = await guild.stickers.fetch();
+
+      for (const sticker of stickers.values()) {
+        try {
+          await sticker.delete("Yovn server reset requested by owner");
+          results.stickers++;
+          await delay(400);
+        } catch (error) {
+          results.failed.push(`Sticker ${sticker.name}: ${error.message}`);
+        }
+      }
+    } catch (error) {
+      results.failed.push(`Stickers: ${error.message}`);
+    }
+  } else {
+    results.failed.push("البوت لا يملك Manage Guild Expressions");
+  }
+
+  // 5. إرسال التقرير للمالك بالخاص
+  const report =
+    `✅ **انتهت عملية التصفير**\n\n` +
+    `السيرفر: **${guild.name}**\n\n` +
+    `الرومات المحذوفة: ${results.channels}\n` +
+    `الرولات المحذوفة: ${results.roles}\n` +
+    `الإيموجيات المحذوفة: ${results.emojis}\n` +
+    `الاستكرات المحذوفة: ${results.stickers}\n` +
+    `العناصر التي تعذر حذفها: ${results.failed.length}`;
+
+  await message.author.send(report).catch(() => {
+    console.log(report);
   });
 
-  await message.reply({ embeds: [embed], components: [row] });
-});
+  console.log(report);
 
-client.on(Events.InteractionCreate, async interaction => {
-  if (!interaction.isButton()) return;
-  const [action, guildId, userId] = interaction.customId.split(":");
-  if (!action.startsWith("reset_")) return;
-
-  if (interaction.guildId !== guildId || interaction.user.id !== userId) {
-    return interaction.reply({ content: "هذا الطلب ليس لك.", ephemeral: true });
-  }
-
-  const request = pending.get(guildId);
-  if (!request || request.userId !== interaction.user.id || request.expiresAt < Date.now()) {
-    pending.delete(guildId);
-    return interaction.reply({ content: "انتهت صلاحية الطلب. اكتب الأمر مرة أخرى.", ephemeral: true });
-  }
-
-  if (action === "reset_cancel") {
-    pending.delete(guildId);
-    return interaction.update({
-      embeds: [makeEmbed("تم الإلغاء", "لم يتم إجراء أي تغييرات على السيرفر.")],
-      components: []
-    });
-  }
-
-  if (action === "reset_preview") {
-    const phases = [
-      "1. القنوات: مراجعة القنوات والتصنيفات وتحديد ما يمكن إزالته.",
-      "2. الرولات: مراجعة الرولات غير المُدارة، مع إبقاء @everyone والرولات المحمية.",
-      "3. الإيموجيات والاستكرات: مراجعة العناصر القابلة للإدارة.",
-      "",
-      "كل مرحلة تحتاج تأكيدًا مستقلًا. هذا الإصدار يعرض المعاينة فقط ولا ينفذ حذفًا جماعيًا."
-    ];
-    return interaction.update({
-      embeds: [makeEmbed("مراحل التنظيف", phases.join("\n"))],
-      components: []
-    });
+  if (results.failed.length) {
+    console.log("Failed items:", results.failed);
   }
 });
 
-client.once(Events.ClientReady, readyClient => {
-  console.log(`Logged in as ${readyClient.user.tag}`);
-});
-
-client.login(token).catch(error => {
-  console.error("Login failed:", error);
-  process.exit(1);
-});
+client.login(
+  process.env.DISCORD_TOKEN || process.env.TOKEN
+);
