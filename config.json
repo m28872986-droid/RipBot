@@ -1,6 +1,0 @@
-{
-  "prefix": "!",
-  "command": "حذف",
-  "confirmationTimeoutMs": 60000,
-  "actionDelayMs": 350
-}
